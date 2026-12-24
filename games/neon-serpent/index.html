@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Neon Serpent — Free Online Game</title>
+<meta name="description" content="Guide the neon serpent, eat the orbs and grow without hitting the walls. Free snake game.">
+<meta name="theme-color" content="#0b1020">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:radial-gradient(1000px 600px at 50% -10%,rgba(74,222,128,.3),transparent),#0b1020;color:#fff;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:14px}
+h1{margin:4px 0 2px;font-size:clamp(26px,6vw,40px);letter-spacing:.5px}
+.sub{opacity:.8;margin:0 0 12px;text-align:center}
+.hud{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:8px 0}
+.pill{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.16);padding:7px 14px;border-radius:999px;font-weight:700}
+button{background:#4ade80;color:#10131f;border:0;border-radius:12px;padding:11px 18px;font-weight:800;font-size:16px;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+button:active{transform:scale(.97)}
+button.ghost{background:rgba(255,255,255,.12);color:#fff}
+canvas{background:linear-gradient(180deg,#141b34,#0d1327);border:1px solid rgba(255,255,255,.15);border-radius:18px;max-width:96vw;height:auto;touch-action:none;box-shadow:0 18px 50px rgba(0,0,0,.45)}
+.msg{min-height:26px;font-weight:700;text-align:center;margin:10px 0}
+.controls{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:10px}
+a{color:#9fd8ff}
+footer{opacity:.65;font-size:13px;margin-top:16px;text-align:center}
+</style></head>
+<body><h1>🐍 Neon Serpent</h1><p class="sub">Swipe, use arrow keys / WASD, or tap the pad. Eat orbs, don't bite yourself!</p>
+<div class="hud"><span class="pill">Score: <span id="score">0</span></span><span class="pill">Best: <span id="best">0</span></span></div>
+<canvas id="c" width="396" height="396"></canvas><div class="msg" id="msg">Press Start</div>
+<div class="controls"><button id="start">Start</button></div>
+<div class="controls" style="display:grid;grid-template-columns:repeat(3,58px);gap:6px">
+<span></span><button class="ghost" data-d="up">↑</button><span></span>
+<button class="ghost" data-d="left">←</button><button class="ghost" data-d="down">↓</button><button class="ghost" data-d="right">→</button></div>
+<footer><a href="../index.html">← All games</a> · Free to play · No download</footer>
+<script>
+const c=document.getElementById('c'),x=c.getContext('2d'),N=18,S=22;
+let snake,dir,nextDir,food,score,playing=false,last=0,step=150;
+let best=+localStorage.getItem('neonBest')||0;document.getElementById('best').textContent=best;
+function reset(){snake=[{x:8,y:9},{x:7,y:9},{x:6,y:9}];dir={x:1,y:0};nextDir=dir;score=0;step=150;place();upd();draw();}
+function place(){do{food={x:Math.random()*N|0,y:Math.random()*N|0};}while(snake.some(s=>s.x===food.x&&s.y===food.y));}
+function upd(){document.getElementById('score').textContent=score;}
+function msg(t){document.getElementById('msg').textContent=t;}
+function setDir(d){const m={up:{x:0,y:-1},down:{x:0,y:1},left:{x:-1,y:0},right:{x:1,y:0}}[d];
+ if(m&&!(m.x===-dir.x&&m.y===-dir.y))nextDir=m;}
+function tick(){dir=nextDir;const h={x:snake[0].x+dir.x,y:snake[0].y+dir.y};
+ if(h.x<0||h.y<0||h.x>=N||h.y>=N||snake.some(s=>s.x===h.x&&s.y===h.y)){playing=false;msg('Game over! Score '+score);
+  if(score>best){best=score;localStorage.setItem('neonBest',best);document.getElementById('best').textContent=best;}return;}
+ snake.unshift(h);
+ if(h.x===food.x&&h.y===food.y){score+=10;step=Math.max(75,step-3);place();upd();}else snake.pop();
+ draw();}
+function draw(){x.fillStyle='#0d1327';x.fillRect(0,0,396,396);
+ x.strokeStyle='rgba(255,255,255,.05)';for(let i=0;i<=N;i++){x.beginPath();x.moveTo(i*S,0);x.lineTo(i*S,396);x.stroke();x.beginPath();x.moveTo(0,i*S);x.lineTo(396,i*S);x.stroke();}
+ x.fillStyle='#ff5d8f';x.beginPath();x.arc(food.x*S+11,food.y*S+11,8,0,7);x.fill();
+ snake.forEach((s,i)=>{x.fillStyle=i?'#22c55e':'#bbf7d0';x.beginPath();x.roundRect(s.x*S+2,s.y*S+2,S-4,S-4,6);x.fill();});}
+function loop(t){if(playing&&t-last>step){last=t;tick();}requestAnimationFrame(loop);}
+document.getElementById('start').onclick=()=>{reset();playing=true;msg('Go!');};
+document.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>setDir(b.dataset.d));
+addEventListener('keydown',e=>{const k={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'up',s:'down',a:'left',d:'right'}[e.key];if(k){e.preventDefault();setDir(k);}});
+let tx,ty;c.addEventListener('touchstart',e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY;},{passive:true});
+c.addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;
+ if(Math.max(Math.abs(dx),Math.abs(dy))>24)setDir(Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up'));});
+reset();requestAnimationFrame(loop);
+</script></body></html>
