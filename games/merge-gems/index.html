@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Merge Gems — Free Online Game</title>
+<meta name="description" content="Slide and merge matching gems to build bigger and bigger values. Free 2048-style merge puzzle.">
+<meta name="theme-color" content="#0b1020">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:radial-gradient(1000px 600px at 50% -10%,rgba(52,211,153,.32),transparent),#0b1020;color:#fff;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:14px}
+h1{margin:4px 0 2px;font-size:clamp(26px,6vw,40px);letter-spacing:.5px}
+.sub{opacity:.8;margin:0 0 12px;text-align:center}
+.hud{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:8px 0}
+.pill{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.16);padding:7px 14px;border-radius:999px;font-weight:700}
+button{background:#34d399;color:#10131f;border:0;border-radius:12px;padding:11px 18px;font-weight:800;font-size:16px;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+button:active{transform:scale(.97)}
+button.ghost{background:rgba(255,255,255,.12);color:#fff}
+canvas{background:linear-gradient(180deg,#141b34,#0d1327);border:1px solid rgba(255,255,255,.15);border-radius:18px;max-width:96vw;height:auto;touch-action:none;box-shadow:0 18px 50px rgba(0,0,0,.45)}
+.msg{min-height:26px;font-weight:700;text-align:center;margin:10px 0}
+.controls{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:10px}
+a{color:#9fd8ff}
+footer{opacity:.65;font-size:13px;margin-top:16px;text-align:center}
+</style></head>
+<body><h1>🔷 Merge Gems</h1><p class="sub">Swipe or use arrow keys. Merge matching gems — reach 2048!</p>
+<div class="hud"><span class="pill">Score: <span id="score">0</span></span><span class="pill">Best: <span id="best">0</span></span></div>
+<div id="board" style="display:grid;grid-template-columns:repeat(4,78px);gap:9px;background:rgba(255,255,255,.07);padding:12px;border-radius:18px;touch-action:none"></div>
+<div class="msg" id="msg"></div>
+<div class="controls"><button id="restart">New Game</button></div>
+<style>.cell{width:78px;height:78px;max-width:21vw;aspect-ratio:1;border-radius:14px;background:rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:900;color:#0b1020}
+@media(max-width:420px){#board{grid-template-columns:repeat(4,19vw)!important}.cell{width:19vw;height:19vw;font-size:20px}}</style>
+<footer><a href="../index.html">← All games</a> · Free to play · No download</footer>
+<script>
+const COLORS={2:'#a7f3d0',4:'#6ee7b7',8:'#38bdf8',16:'#818cf8',32:'#c084fc',64:'#f472b6',128:'#fb923c',256:'#facc15',512:'#f87171',1024:'#e879f9',2048:'#fff'};
+let board,score;let best=+localStorage.getItem('mergeBest')||0;document.getElementById('best').textContent=best;
+function start(){board=Array(16).fill(0);score=0;spawn();spawn();render();msg('');}
+function msg(t){document.getElementById('msg').textContent=t;}
+function spawn(){const empty=board.map((v,i)=>v?null:i).filter(v=>v!==null);
+ if(empty.length)board[empty[Math.random()*empty.length|0]]=Math.random()<.9?2:4;}
+function render(){const el=document.getElementById('board');el.innerHTML='';
+ board.forEach(v=>{const d=document.createElement('div');d.className='cell';d.textContent=v||'';
+  if(v)d.style.background=COLORS[v]||'#fff';el.appendChild(d);});
+ document.getElementById('score').textContent=score;
+ if(score>best){best=score;localStorage.setItem('mergeBest',best);document.getElementById('best').textContent=best;}}
+function slide(row){let a=row.filter(v=>v);for(let i=0;i<a.length-1;i++){if(a[i]===a[i+1]){a[i]*=2;score+=a[i];a.splice(i+1,1);}}
+ while(a.length<4)a.push(0);return a;}
+function move(dir){const old=board.slice();let g=[];
+ for(let i=0;i<4;i++){let line=[];
+  for(let j=0;j<4;j++){let idx=dir==='left'?i*4+j:dir==='right'?i*4+(3-j):dir==='up'?j*4+i:(3-j)*4+i;line.push(board[idx]);}
+  line=slide(line);
+  for(let j=0;j<4;j++){let idx=dir==='left'?i*4+j:dir==='right'?i*4+(3-j):dir==='up'?j*4+i:(3-j)*4+i;g[idx]=line[j];}}
+ board=g;
+ if(board.some((v,i)=>v!==old[i])){spawn();render();
+  if(board.includes(2048))msg('🏆 2048! You win — keep going!');
+  else if(!canMove())msg('No moves left. Final score: '+score);}}
+function canMove(){if(board.includes(0))return true;
+ for(let i=0;i<16;i++){const r=i/4|0,col=i%4;
+  if(col<3&&board[i]===board[i+1])return true;
+  if(r<3&&board[i]===board[i+4])return true;}return false;}
+addEventListener('keydown',e=>{const m={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down'}[e.key];
+ if(m){e.preventDefault();move(m);}});
+let tx,ty;const bd=document.getElementById('board');
+bd.addEventListener('touchstart',e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY;},{passive:true});
+bd.addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;
+ if(Math.max(Math.abs(dx),Math.abs(dy))>24)move(Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up'));});
+document.getElementById('restart').onclick=start;
+start();
+</script></body></html>
