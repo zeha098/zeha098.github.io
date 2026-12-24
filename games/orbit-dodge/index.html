@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Orbit Dodge — Free Online Game</title>
+<meta name="description" content="Pilot your orb, dodge the falling meteors and collect stars to survive. Free arcade dodging game.">
+<meta name="theme-color" content="#0b1020">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:radial-gradient(1000px 600px at 50% -10%,rgba(251,146,60,.32),transparent),#0b1020;color:#fff;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:14px}
+h1{margin:4px 0 2px;font-size:clamp(26px,6vw,40px);letter-spacing:.5px}
+.sub{opacity:.8;margin:0 0 12px;text-align:center}
+.hud{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:8px 0}
+.pill{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.16);padding:7px 14px;border-radius:999px;font-weight:700}
+button{background:#fb923c;color:#10131f;border:0;border-radius:12px;padding:11px 18px;font-weight:800;font-size:16px;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+button:active{transform:scale(.97)}
+button.ghost{background:rgba(255,255,255,.12);color:#fff}
+canvas{background:linear-gradient(180deg,#141b34,#0d1327);border:1px solid rgba(255,255,255,.15);border-radius:18px;max-width:96vw;height:auto;touch-action:none;box-shadow:0 18px 50px rgba(0,0,0,.45)}
+.msg{min-height:26px;font-weight:700;text-align:center;margin:10px 0}
+.controls{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:10px}
+a{color:#9fd8ff}
+footer{opacity:.65;font-size:13px;margin-top:16px;text-align:center}
+</style></head>
+<body><h1>☄️ Orbit Dodge</h1><p class="sub">Move with mouse / finger / arrow keys. Dodge meteors, grab ⭐ stars!</p>
+<div class="hud"><span class="pill">Score: <span id="score">0</span></span><span class="pill">Lives: <span id="lives">❤❤❤</span></span><span class="pill">Best: <span id="best">0</span></span></div>
+<canvas id="c" width="400" height="540"></canvas><div class="msg" id="msg">Press Start</div>
+<div class="controls"><button id="start">Start</button></div>
+<footer><a href="../index.html">← All games</a> · Free to play · No download</footer>
+<script>
+const c=document.getElementById('c'),x=c.getContext('2d');
+let player,rocks,stars,score,lives,playing=false,t=0,spawnT=0,starT=0,invuln=0,keys={};
+let best=+localStorage.getItem('orbitBest')||0;document.getElementById('best').textContent=best;
+function start(){player={x:200,y:470,r:16};rocks=[];stars=[];score=0;lives=3;t=0;invuln=0;playing=true;upd();msg('Survive!');}
+function upd(){document.getElementById('score').textContent=score;document.getElementById('lives').textContent='❤'.repeat(Math.max(0,lives))||'—';}
+function msg(s){document.getElementById('msg').textContent=s;}
+function draw(){x.clearRect(0,0,400,540);
+ x.fillStyle='rgba(255,255,255,.5)';for(let i=0;i<40;i++){x.fillRect((i*97)%400,((i*61)+t*1.2)%540,2,2);}
+ stars.forEach(s=>{x.font='24px serif';x.fillText('⭐',s.x-12,s.y+8);});
+ rocks.forEach(r=>{x.fillStyle='#78716c';x.beginPath();x.arc(r.x,r.y,r.r,0,7);x.fill();
+  x.fillStyle='#57534e';x.beginPath();x.arc(r.x-r.r*.3,r.y-r.r*.2,r.r*.35,0,7);x.fill();});
+ if(!(invuln>0&&Math.floor(t/6)%2)){const g=x.createRadialGradient(player.x-5,player.y-5,2,player.x,player.y,18);
+  g.addColorStop(0,'#fff7ed');g.addColorStop(1,'#f97316');x.fillStyle=g;
+  x.beginPath();x.arc(player.x,player.y,player.r,0,7);x.fill();}}
+function loop(){if(playing){t++;score+=t%30===0?1:0;if(t%30===0)upd();
+  if(keys.ArrowLeft)player.x-=5;if(keys.ArrowRight)player.x+=5;if(keys.ArrowUp)player.y-=5;if(keys.ArrowDown)player.y+=5;
+  player.x=Math.max(16,Math.min(384,player.x));player.y=Math.max(16,Math.min(524,player.y));
+  if(--spawnT<=0){rocks.push({x:20+Math.random()*360,y:-25,r:13+Math.random()*17,v:2.4+Math.random()*2+t/1800});spawnT=Math.max(22,52-t/90);}
+  if(--starT<=0){stars.push({x:25+Math.random()*350,y:-20,v:2});starT=170+Math.random()*140;}
+  rocks.forEach(r=>r.y+=r.v);stars.forEach(s=>s.y+=s.v);
+  rocks=rocks.filter(r=>r.y<575);stars=stars.filter(s=>s.y<565);
+  if(invuln>0)invuln--;
+  for(const r of rocks){if(invuln===0&&(r.x-player.x)**2+(r.y-player.y)**2<(r.r+player.r-3)**2){
+   lives--;invuln=110;upd();msg(lives>0?'Hit! '+lives+' lives left':'');
+   if(lives<=0){playing=false;msg('Game over! Score '+score);
+    if(score>best){best=score;localStorage.setItem('orbitBest',best);document.getElementById('best').textContent=best;}}}}
+  stars=stars.filter(s=>{if((s.x-player.x)**2+(s.y-player.y)**2<32**2){score+=25;upd();msg('+25 ⭐');return false;}return true;});}
+ draw();requestAnimationFrame(loop);}
+function moveTo(e){const r=c.getBoundingClientRect();player.x=(e.clientX-r.left)*400/r.width;player.y=(e.clientY-r.top)*540/r.height;}
+c.addEventListener('pointermove',e=>{if(playing)moveTo(e);});
+c.addEventListener('pointerdown',e=>{if(playing)moveTo(e);});
+addEventListener('keydown',e=>keys[e.key]=true);addEventListener('keyup',e=>keys[e.key]=false);
+document.getElementById('start').onclick=start;
+player={x:200,y:470,r:16};rocks=[];stars=[];draw();loop();
+</script></body></html>
